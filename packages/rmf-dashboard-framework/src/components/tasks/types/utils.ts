@@ -33,6 +33,11 @@ import {
   makePatrolTaskShortDescription,
   PatrolTaskDefinition,
 } from './patrol';
+import {
+  makeDefaultPerformDeliveryTaskDescription,
+  makePerformDeliveryTaskShortDescription,
+  PerformDeliveryTaskDefinition,
+} from './perform-delivery';
 
 export function isNonEmptyString(value: string): boolean {
   return value.length > 0;
@@ -84,6 +89,8 @@ export function getShortDescription(
     case DeliverySequentialLotPickupTaskDefinition.taskDefinitionId:
     case DeliveryAreaPickupTaskDefinition.taskDefinitionId:
       return makeDeliveryCustomTaskShortDescription(taskRequest.description, taskDisplayName);
+    case PerformDeliveryTaskDefinition.taskDefinitionId:
+      return makePerformDeliveryTaskShortDescription(taskRequest.description, taskDisplayName);
     case CustomComposeTaskDefinition.taskDefinitionId:
       return makeCustomComposeTaskShortDescription(taskRequest.description);
     default:
@@ -103,6 +110,8 @@ export function getDefaultTaskDefinition(taskDefinitionId: string): TaskDefiniti
       return DeliveryAreaPickupTaskDefinition;
     case DeliveryTaskDefinition.taskDefinitionId:
       return DeliveryTaskDefinition;
+    case PerformDeliveryTaskDefinition.taskDefinitionId:
+      return PerformDeliveryTaskDefinition;
     case PatrolTaskDefinition.taskDefinitionId:
       return PatrolTaskDefinition;
     case CustomComposeTaskDefinition.taskDefinitionId:
@@ -124,6 +133,8 @@ export function getDefaultTaskDescription(
       return makeDefaultDeliveryCustomTaskDescription(taskDefinitionId);
     case DeliveryTaskDefinition.taskDefinitionId:
       return makeDefaultDeliveryTaskDescription();
+    case PerformDeliveryTaskDefinition.taskDefinitionId:
+      return makeDefaultPerformDeliveryTaskDescription();
     case PatrolTaskDefinition.taskDefinitionId:
       return makeDefaultPatrolTaskDescription();
     case CustomComposeTaskDefinition.taskDefinitionId:

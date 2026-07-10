@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertProps,
+  CircularProgress,
   Container,
   CssBaseline,
   Snackbar,
@@ -51,7 +52,7 @@ export interface AllowedTask {
   /**
    * The task definition to configure.
    */
-  taskDefinitionId: 'patrol' | 'delivery' | 'compose-clean' | 'custom_compose';
+  taskDefinitionId: 'patrol' | 'delivery' | 'perform_delivery' | 'compose-clean' | 'custom_compose';
 
   /**
    * Configure the display name for the task definition.
@@ -215,6 +216,16 @@ export function RmfDashboard(props: RmfDashboardProps) {
     }
     return themes[settings.themeMode] || themes.default;
   }, [themes, settings.themeMode]);
+
+  if (!authReady) {
+    return (
+      <Container
+        sx={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <CircularProgress />
+      </Container>
+    );
+  }
 
   const providers = authReady && (
     <BrowserRouter>

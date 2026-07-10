@@ -88,6 +88,12 @@ import {
   PatrolTaskDescription,
   PatrolTaskForm,
 } from './types/patrol';
+import {
+  makePerformDeliveryTaskBookingLabel,
+  PerformDeliveryTaskDefinition,
+  PerformDeliveryTaskDescription,
+  PerformDeliveryTaskForm,
+} from './types/perform-delivery';
 import { getDefaultTaskDescription, getTaskRequestCategory } from './types/utils';
 import { createTaskPriority, parseTaskPriority } from './utils';
 
@@ -103,6 +109,7 @@ export type TaskDescription =
   | DeliveryCustomTaskDescription
   | PatrolTaskDescription
   | DeliveryTaskDescription
+  | PerformDeliveryTaskDescription
   | ComposeCleanTaskDescription;
 
 const classes = {
@@ -533,6 +540,17 @@ export function TaskForm({
             onValidate={onValidate}
           />
         );
+      case PerformDeliveryTaskDefinition.taskDefinitionId:
+        return (
+          <PerformDeliveryTaskForm
+            taskDesc={currentTaskRequest.description as PerformDeliveryTaskDescription}
+            waypoints={patrolWaypoints}
+            onChange={(desc) =>
+              handleTaskDescriptionChange(PerformDeliveryTaskDefinition.requestCategory, desc)
+            }
+            onValidate={onValidate}
+          />
+        );
       case ComposeCleanTaskDefinition.taskDefinitionId:
         return (
           <ComposeCleanTaskForm
@@ -669,6 +687,9 @@ export function TaskForm({
           break;
         case DeliveryTaskDefinition.taskDefinitionId:
           requestBookingLabel = makeDeliveryTaskBookingLabel(request.description);
+          break;
+        case PerformDeliveryTaskDefinition.taskDefinitionId:
+          requestBookingLabel = makePerformDeliveryTaskBookingLabel(request.description);
           break;
         case ComposeCleanTaskDefinition.taskDefinitionId:
           requestBookingLabel = makeComposeCleanTaskBookingLabel(request.description);

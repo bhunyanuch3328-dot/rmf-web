@@ -10,14 +10,18 @@ import {
   TableContainer,
   Tabs,
   Tooltip,
+  Typography,
 } from '@mui/material';
 import { TaskStateInput as TaskState } from 'api-client';
 import React from 'react';
 
 import { MicroAppProps } from '../../components';
-import { useAppController, useRmfApi } from '../../hooks';
+import { useAppController, useRmfApi, useUserProfile } from '../../hooks';
+import { Enforcer } from '../../services';
 import { AppEvents } from '../app-events';
+import { ConfirmationDialog } from '../confirmation-dialog';
 import { Window, WindowCloseButton, WindowToolbar } from '../window';
+import { DispatchTaskForm } from './dispatch-task-form'; // ⬅️ NEW: import ฟอร์มที่สร้างใหม่
 import { TaskSchedule } from './task-schedule';
 import { TaskSummary } from './task-summary';
 import {
@@ -31,6 +35,9 @@ import { exportCsvFull, exportCsvMinimal } from './utils';
 
 const RefreshTaskQueueTableInterval = 15000;
 const QueryLimit = 100;
+// Statuses considered "not finished yet" - kept in sync with the terminal statuses
+// excluded in `task-cancellation.tsx`'s `isTaskCancellable`.
+const ActiveTaskStatuses = 'uninitialized,blocked,error,queued,standby,underway,delayed,skipped';
 
 export enum TaskTablePanel {
   QueueTable = 0,
@@ -92,12 +99,16 @@ export const TasksWindow = React.memo(
     ) => {
       const rmfApi = useRmfApi();
       const appController = useAppController();
+      const profile = useUserProfile();
       const [autoRefresh, setAutoRefresh] = React.useState(true);
       const [refreshTaskAppCount, setRefreshTaskAppCount] = React.useState(0);
       const [selectedPanelIndex, setSelectedPanelIndex] = React.useState(TaskTablePanel.QueueTable);
 
       const uploadFileInputRef = React.useRef<HTMLInputElement>(null);
       const [openTaskSummary, setOpenTaskSummary] = React.useState(false);
+      const [openDispatchForm, setOpenDispatchForm] = React.useState(false); // ⬅️ NEW: state เปิด/ปิด dialog dispatch task
+      const [openStopAllConfirm, setOpenStopAllConfirm] = React.useState(false);
+      const [stoppingAllTasks, setStoppingAllTasks] = React.useState(false);
       const [selectedTask, setSelectedTask] = React.useState<TaskState | null>(null);
       const [tasksState, setTasksState] = React.useState<Tasks>({
         isLoading: true,
@@ -260,6 +271,69 @@ export const TasksWindow = React.memo(
         return allTasks;
       };
 
+      const getActiveTasks = async () => {
+        const allTasks: TaskState[] = [];
+        let queries: TaskState[];
+        let queryIndex = 0;
+        do {
+          queries = (
+            await rmfApi.tasksApi.queryTaskStatesTasksGet(
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              ActiveTaskStatuses,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              QueryLimit,
+              queryIndex * QueryLimit,
+              undefined,
+              undefined,
+            )
+          ).data;
+          allTasks.push(...queries);
+          queryIndex += 1;
+        } while (queries.length === QueryLimit);
+        return allTasks;
+      };
+
+      const handleStopAllTasks = async () => {
+        setStoppingAllTasks(true);
+        try {
+          const activeTasks = await getActiveTasks();
+          if (activeTasks.length === 0) {
+            appController.showAlert('success', 'No active tasks to stop.');
+            return;
+          }
+          const results = await Promise.allSettled(
+            activeTasks.map((t) =>
+              rmfApi.tasksApi.postCancelTaskTasksCancelTaskPost({
+                type: 'cancel_task_request',
+                task_id: t.booking.id,
+                labels: profile ? [profile.user.username] : undefined,
+              }),
+            ),
+          );
+          const failedCount = results.filter((r) => r.status === 'rejected').length;
+          if (failedCount > 0) {
+            appController.showAlert(
+              'error',
+              `Stopped ${activeTasks.length - failedCount} task(s), failed to stop ${failedCount}.`,
+            );
+          } else {
+            appController.showAlert('success', `Stopped ${activeTasks.length} task(s).`);
+          }
+          AppEvents.refreshTaskApp.next();
+        } catch (e) {
+          appController.showAlert('error', `Failed to stop all tasks: ${(e as Error).message}`);
+        } finally {
+          setStoppingAllTasks(false);
+          setOpenStopAllConfirm(false);
+        }
+      };
+
       const exportTasksToCsv = async (minimal: boolean) => {
         AppEvents.loadingBackdrop.next(true);
         const now = new Date();
@@ -302,6 +376,28 @@ export const TasksWindow = React.memo(
           toolbar={
             <WindowToolbar title="Tasks">
               <Box display="flex" gap={1} marginRight={1}>
+                {/* ⬅️ NEW: ปุ่มเปิดฟอร์ม Dispatch Task */}
+                <Button
+                  id="dispatch-task-button"
+                  data-testid="dispatch-task-button"
+                  variant="contained"
+                  color="primary"
+                  onClick={() => setOpenDispatchForm(true)}
+                >
+                  Dispatch Task
+                </Button>
+                {profile && Enforcer.canCancelTask(profile) && (
+                  <Button
+                    id="stop-all-tasks-button"
+                    data-testid="stop-all-tasks-button"
+                    variant="contained"
+                    color="error"
+                    disabled={stoppingAllTasks}
+                    onClick={() => setOpenStopAllConfirm(true)}
+                  >
+                    Stop All Tasks
+                  </Button>
+                )}
                 <Tooltip title="Export task history of the past 31 days" placement="top">
                   <Button
                     id="export-button"
@@ -415,6 +511,29 @@ export const TasksWindow = React.memo(
                 onClose={() => setOpenTaskSummary(false)}
                 task={selectedTask ?? undefined}
               />
+            )}
+            {/* ⬅️ NEW: Dialog ฟอร์ม Dispatch Task */}
+            <DispatchTaskForm
+              open={openDispatchForm}
+              onClose={() => setOpenDispatchForm(false)}
+              onSuccess={() => AppEvents.refreshTaskApp.next()}
+            />
+            {openStopAllConfirm && (
+              <ConfirmationDialog
+                confirmText="Stop All"
+                cancelText="Cancel"
+                open={openStopAllConfirm}
+                title="Stop all active tasks"
+                submitting={stoppingAllTasks}
+                onClose={() => setOpenStopAllConfirm(false)}
+                onSubmit={handleStopAllTasks}
+              >
+                <Typography>
+                  Are you sure you would like to stop all active tasks? This will request
+                  cancellation of every task that is not already completed, canceled, killed or
+                  failed.
+                </Typography>
+              </ConfirmationDialog>
             )}
           </Grid>
           {children}

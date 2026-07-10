@@ -26,4 +26,14 @@ export class Enforcer {
     // FIXME: Allow all users to cancel for now
     return true;
   }
+
+  static canStopTask(_profile: UserProfile): boolean {
+    // FIXME: Allow all users to stop for now
+    return true;
+  }
+
+  static canResumeTask(_profile: UserProfile): boolean {
+    // FIXME: Allow all users to resume for now
+    return true;
+  }
 }

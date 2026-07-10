@@ -23,6 +23,8 @@ import { TaskBookingLabels } from './booking-label';
 import { getTaskBookingLabelFromTaskState } from './task-booking-label-utils';
 import { TaskCancelButton } from './task-cancellation';
 import { TaskInspector } from './task-inspector';
+import { TaskResumeButton } from './task-resume';
+import { TaskStopButton } from './task-stop';
 
 const LinearProgressWithLabel = (props: LinearProgressProps & { value: number }) => {
   return (
@@ -191,7 +193,27 @@ export const TaskSummary = React.memo((props: TaskSummaryProps) => {
         </Box>
       )}
       <DialogContent>{returnDialogContent()}</DialogContent>
-      <DialogActions sx={{ justifyContent: 'center' }}>
+      <DialogActions sx={{ justifyContent: 'center', gap: 1 }}>
+        <TaskResumeButton
+          taskId={taskState ? taskState.booking.id : null}
+          size="small"
+          variant="contained"
+          color="primary"
+          sx={{
+            fontSize: '1rem',
+            padding: '6px 12px',
+          }}
+        />
+        <TaskStopButton
+          taskId={taskState ? taskState.booking.id : null}
+          size="small"
+          variant="contained"
+          color="warning"
+          sx={{
+            fontSize: '1rem',
+            padding: '6px 12px',
+          }}
+        />
         <TaskCancelButton
           taskId={taskState ? taskState.booking.id : null}
           size="small"

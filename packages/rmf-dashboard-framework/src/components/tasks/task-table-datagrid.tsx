@@ -25,6 +25,9 @@ import * as React from 'react';
 
 import { TaskBookingLabels } from './booking-label';
 import { getTaskBookingLabelFromTaskState } from './task-booking-label-utils';
+import { TaskCancelButton } from './task-cancellation';
+import { TaskResumeButton } from './task-resume';
+import { TaskStopButton } from './task-stop';
 import { parseTaskPriority } from './utils';
 
 const classes = {
@@ -351,6 +354,46 @@ export function TaskDataGridTable({
       flex: 1,
       filterOperators: getMinimalStringFilterOperators,
       filterable: true,
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      width: 320,
+      sortable: false,
+      filterable: false,
+      renderCell: (cellValues) => {
+        const taskId = cellValues.row.state.booking.id;
+        return (
+          <Stack
+            direction="row"
+            spacing={1}
+            onClick={(ev: React.MouseEvent) => ev.stopPropagation()}
+            data-testid="task-actions"
+          >
+            <TaskResumeButton
+              taskId={taskId}
+              buttonText="Resume"
+              size="small"
+              variant="outlined"
+              color="primary"
+            />
+            <TaskStopButton
+              taskId={taskId}
+              buttonText="Stop"
+              size="small"
+              variant="outlined"
+              color="warning"
+            />
+            <TaskCancelButton
+              taskId={taskId}
+              buttonText="Cancel"
+              size="small"
+              variant="outlined"
+              color="secondary"
+            />
+          </Stack>
+        );
+      },
     },
   ];
 

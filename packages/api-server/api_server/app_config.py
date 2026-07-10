@@ -23,7 +23,6 @@ class AppConfig:
     iss: str
     ros_args: list[str]
     timezone: str
-    preferred_username_claim_namespace: str | None = None
 
     def __post_init__(self):
         self.public_url = urllib.parse.urlparse(cast(str, self.public_url))
