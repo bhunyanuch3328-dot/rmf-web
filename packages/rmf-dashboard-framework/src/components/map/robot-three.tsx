@@ -14,7 +14,6 @@ interface RobotThreeProps {
 
 export const RobotThree = ({ robot, robotLocation, onRobotClick, robotLabel }: RobotThreeProps) => {
   const STANDAR_Z_POSITION = 5;
-  const CIRCLE_SEGMENT = 64;
 
   const robotId = `${robot.fleet}/${robot.name}`;
   const rotationZ = robotLocation[2] - Math.PI;
@@ -29,7 +28,6 @@ export const RobotThree = ({ robot, robotLocation, onRobotClick, robotLabel }: R
         position={position}
         onRobotClick={onRobotClick}
         rotation={new Euler(0, 0, rotationZ)}
-        circleSegment={CIRCLE_SEGMENT}
         fontPath={robotoFont}
         robotLabel={robotLabel}
       />

@@ -33,6 +33,11 @@ import {
   makePatrolTaskShortDescription,
   PatrolTaskDefinition,
 } from './patrol';
+import {
+  makeDefaultPerformDeliveryTaskDescription,
+  makePerformDeliveryTaskShortDescription,
+  PerformDeliveryTaskDefinition,
+} from './perform-delivery';
 
 export function isNonEmptyString(value: string): boolean {
   return value.length > 0;
@@ -86,6 +91,8 @@ export function getShortDescription(
       return makeDeliveryCustomTaskShortDescription(taskRequest.description, taskDisplayName);
     case CustomComposeTaskDefinition.taskDefinitionId:
       return makeCustomComposeTaskShortDescription(taskRequest.description);
+    case PerformDeliveryTaskDefinition.taskDefinitionId:
+      return makePerformDeliveryTaskShortDescription(taskRequest.description, taskDisplayName);
     default:
       return `[Unknown] type "${taskRequest.description.category}"`;
   }
@@ -107,6 +114,8 @@ export function getDefaultTaskDefinition(taskDefinitionId: string): TaskDefiniti
       return PatrolTaskDefinition;
     case CustomComposeTaskDefinition.taskDefinitionId:
       return CustomComposeTaskDefinition;
+    case PerformDeliveryTaskDefinition.taskDefinitionId:
+      return PerformDeliveryTaskDefinition;
   }
   return undefined;
 }
@@ -128,6 +137,8 @@ export function getDefaultTaskDescription(
       return makeDefaultPatrolTaskDescription();
     case CustomComposeTaskDefinition.taskDefinitionId:
       return '';
+    case PerformDeliveryTaskDefinition.taskDefinitionId:
+      return makeDefaultPerformDeliveryTaskDescription();
     default:
       return undefined;
   }

@@ -46,18 +46,16 @@ const homeWorkspace: InitialWindow[] = [
 
 const robotsWorkspace: InitialWindow[] = [
   {
-    layout: { x: 0, y: 0, w: 7, h: 4 },
+    layout: { x: 0, y: 0, w: 12, h: 4 },
     microApp: robotsApp,
   },
-  { layout: { x: 8, y: 0, w: 5, h: 8 }, microApp: mapApp },
-  { layout: { x: 0, y: 0, w: 7, h: 4 }, microApp: doorsApp },
+  { layout: { x: 0, y: 0, w: 12, h: 4 }, microApp: doorsApp },
   { layout: { x: 0, y: 0, w: 7, h: 4 }, microApp: liftsApp },
   { layout: { x: 8, y: 0, w: 5, h: 4 }, microApp: robotMutexGroupsApp },
 ];
 
 const tasksWorkspace: InitialWindow[] = [
-  { layout: { x: 0, y: 0, w: 7, h: 8 }, microApp: tasksApp },
-  { layout: { x: 8, y: 0, w: 5, h: 8 }, microApp: mapApp },
+  { layout: { x: 0, y: 0, w: 12, h: 8 }, microApp: tasksApp },
 ];
 
 export default function App() {
@@ -75,6 +73,7 @@ export default function App() {
           { taskDefinitionId: 'delivery' },
           { taskDefinitionId: 'compose-clean' },
           { taskDefinitionId: 'custom_compose' },
+          { taskDefinitionId: 'perform_delivery' },
         ],
         pickupZones: [],
         cartIds: [],

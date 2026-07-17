@@ -3,7 +3,7 @@ import { MeshProps, ThreeEvent, useLoader } from '@react-three/fiber';
 import React from 'react';
 import { Color, Euler, Texture, TextureLoader, Vector3 } from 'three';
 
-import { CircleShape } from './circle-shape';
+import { RobotShape } from './robot-shape';
 import { debounce } from './shape-three-rendering';
 import { TextThreeRendering } from './text-maker';
 
@@ -24,7 +24,6 @@ interface RobotThreeMakerProps {
   position: Vector3;
   onRobotClick?: (ev: ThreeEvent<MouseEvent>, robot: RobotData) => void;
   rotation: Euler;
-  circleSegment: number;
   fontPath?: string;
   robotLabel: boolean;
 }
@@ -85,7 +84,6 @@ export const RobotThreeMaker = ({
   position,
   onRobotClick,
   rotation,
-  circleSegment,
   fontPath,
   robotLabel,
 }: RobotThreeMakerProps): JSX.Element => {
@@ -139,12 +137,11 @@ export const RobotThreeMaker = ({
           onPointerOut={debouncedHandlePointerOut}
         />
       ) : (
-        <CircleShape
+        <RobotShape
           position={position}
           rotation={rotation}
           onRobotClick={(ev: ThreeEvent<MouseEvent>) => onRobotClick && onRobotClick(ev, robot)}
           robot={robot}
-          segment={circleSegment}
           onPointerOver={debouncedHandlePointerOver}
           onPointerOut={debouncedHandlePointerOut}
         />

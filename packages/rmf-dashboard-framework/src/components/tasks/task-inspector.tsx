@@ -6,6 +6,7 @@ import React from 'react';
 import { useRmfApi } from '../../hooks';
 import { TaskCancelButton } from './task-cancellation';
 import { TaskInfo } from './task-info';
+import { TaskPauseButton, TaskResumeButton } from './task-interruption';
 import { TaskLogs } from './task-logs';
 
 export interface TableDataGridState {
@@ -76,6 +77,30 @@ export function TaskInspector({ task, onClose }: TableDataGridState): JSX.Elemen
                         <TaskInfo task={taskState} title="Details" />
                       </CardContent>
                       <Grid item paddingLeft={2} paddingRight={2}>
+                        <TaskPauseButton
+                          data-testid="task-pause-button"
+                          taskId={taskState ? taskState.booking.id : null}
+                          style={{
+                            marginTop: theme.spacing(1),
+                            marginBottom: theme.spacing(1),
+                          }}
+                          fullWidth
+                          variant="contained"
+                          color="secondary"
+                          aria-label="Pause Task"
+                        />
+                        <TaskResumeButton
+                          data-testid="task-resume-button"
+                          taskId={taskState ? taskState.booking.id : null}
+                          style={{
+                            marginTop: theme.spacing(1),
+                            marginBottom: theme.spacing(1),
+                          }}
+                          fullWidth
+                          variant="contained"
+                          color="secondary"
+                          aria-label="Resume Task"
+                        />
                         <TaskCancelButton
                           data-testid="task-cancel-button"
                           taskId={taskState ? taskState.booking.id : null}

@@ -61,6 +61,7 @@ export const Map = styled((props: MapProps) => {
   const { showAlert } = useAppController();
   const [currentLevel, setCurrentLevel] = React.useState<Level | undefined>(undefined);
   const [disabledLayers, setDisabledLayers] = React.useState<Record<string, boolean>>({
+    Lanes: false,
     'Pickup & Dropoff waypoints': false,
     'Pickup & Dropoff labels': true,
     Waypoints: true,
@@ -544,6 +545,24 @@ export const Map = styled((props: MapProps) => {
         orthographic={true}
       >
         <CameraControl zoom={zoom} />
+        {!disabledLayers['Lanes'] &&
+          currentLevel.nav_graphs.flatMap((graph, graphIndex) =>
+            graph.edges.map((edge, edgeIndex) => {
+              const v1 = graph.vertices[edge.v1_idx];
+              const v2 = graph.vertices[edge.v2_idx];
+              if (!v1 || !v2) {
+                return null;
+              }
+              return (
+                <Line
+                  key={`lane-${graphIndex}-${edgeIndex}`}
+                  points={[new Vector3(v1.x, v1.y, 0), new Vector3(v2.x, v2.y, 0)]}
+                  color="orange"
+                  linewidth={7}
+                />
+              );
+            }),
+          )}
         {!disabledLayers['Pickup & Dropoff waypoints'] &&
           waypoints
             .filter((waypoint) => waypoint.pickupHandler || waypoint.dropoffHandler)
@@ -551,9 +570,9 @@ export const Map = styled((props: MapProps) => {
               <ShapeThreeRendering
                 key={index}
                 position={[place.vertex.x, place.vertex.y, 0]}
-                color="yellow"
+                color="gray"
                 text={place.vertex.name}
-                circleShape={false}
+                circleShape={true}
               />
             ))}
         {!disabledLayers['Pickup & Dropoff labels'] &&
@@ -573,9 +592,9 @@ export const Map = styled((props: MapProps) => {
               <ShapeThreeRendering
                 key={index}
                 position={[place.vertex.x, place.vertex.y, 0]}
-                color="yellow"
+                color="gray"
                 text={place.vertex.name}
-                circleShape={false}
+                circleShape={true}
               />
             ))}
         {!disabledLayers['Waypoint labels'] &&

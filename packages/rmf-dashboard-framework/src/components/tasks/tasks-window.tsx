@@ -1,4 +1,8 @@
-import { Download as DownloadIcon, Refresh as RefreshIcon } from '@mui/icons-material';
+import {
+  Download as DownloadIcon,
+  Refresh as RefreshIcon,
+  Stop as StopIcon,
+} from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -19,6 +23,7 @@ import { useAppController, useRmfApi } from '../../hooks';
 import { AppEvents } from '../app-events';
 import { Window, WindowCloseButton, WindowToolbar } from '../window';
 import { TaskSchedule } from './task-schedule';
+import { StopAllTasksButton } from './task-stop-all';
 import { TaskSummary } from './task-summary';
 import {
   FilterFields,
@@ -359,6 +364,12 @@ export const TasksWindow = React.memo(
                     Refresh Task Queue
                   </Button>
                 </Tooltip>
+                <StopAllTasksButton
+                  variant="contained"
+                  color="error"
+                  startIcon={<StopIcon />}
+                  sx={{ color: 'common.white' }}
+                />
               </Box>
               <WindowCloseButton onClick={() => onClose && onClose()} />
             </WindowToolbar>
