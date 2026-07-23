@@ -129,3 +129,33 @@ async def get_all_task_status(
         error_msg="none",
         detail=[mdl.to_simple_detail(state) for state in states],
     )
+
+
+@router.post("/hold_task", response_model=mdl.TaskInterruptionResponse)
+async def post_hold_task(
+    request: Annotated[mdl.TaskInterruptionRequest, Body(...)],
+    tasks_service: Annotated[RmfService, Depends(get_tasks_service)],
+):
+    return RawJSONResponse(
+        await tasks_service.call(request.model_dump_json(exclude_none=True))
+    )
+
+
+@router.post("/resume_task", response_model=mdl.TaskResumeResponse)
+async def post_resume_task(
+    request: Annotated[mdl.TaskResumeRequest, Body(...)],
+    tasks_service: Annotated[RmfService, Depends(get_tasks_service)],
+):
+    return RawJSONResponse(
+        await tasks_service.call(request.model_dump_json(exclude_none=True))
+    )
+
+
+@router.post("/cancel_task", response_model=mdl.TaskCancelResponse)
+async def post_cancel_task(
+    request: Annotated[mdl.CancelTaskRequest, Body(...)],
+    tasks_service: Annotated[RmfService, Depends(get_tasks_service)],
+):
+    return RawJSONResponse(
+        await tasks_service.call(request.model_dump_json(exclude_none=True))
+    )
