@@ -37,6 +37,7 @@ const mapApp = createMapApp({
   defaultMapLevel: 'L1',
   defaultRobotZoom: 20,
   defaultZoom: 6,
+  invertFloorPlanColors: true,
 });
 
 const appRegistry: MicroAppManifest[] = [

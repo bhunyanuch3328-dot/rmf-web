@@ -52,6 +52,15 @@ export interface MapProps {
   defaultZoom: number;
   defaultRobotZoom: number;
   attributionPrefix: string;
+  /**
+   * The building's floor-plan image (occupancy grid scan) is usually a
+   * light/white bitmap. Some deployments prefer a dark map canvas (e.g. to
+   * match a dark dashboard theme); setting this inverts the image's colors
+   * (white -> dark, black walls -> light) so real obstacle/wall data still
+   * shows, instead of a bright rectangle breaking the dark background.
+   * Defaults to false, matching existing behaviour.
+   */
+  invertFloorPlanColors?: boolean;
 }
 
 export const Map = styled((props: MapProps) => {
@@ -682,7 +691,11 @@ export const Map = styled((props: MapProps) => {
               );
             }}
           >
-            <ReactThreeFiberImageMaker level={currentLevel} imageUrl={imageUrl} />
+            <ReactThreeFiberImageMaker
+              level={currentLevel}
+              imageUrl={imageUrl}
+              invertColors={props.invertFloorPlanColors}
+            />
           </ErrorBoundary>
         )}
         {!disabledLayers['Robots'] &&
