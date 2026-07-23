@@ -203,6 +203,7 @@ app.include_router(
 app.include_router(
     routes.tasks_router, prefix="/tasks", dependencies=[Depends(user_dep)]
 )
+app.include_router(routes.task_router, prefix="/task", dependencies=[Depends(user_dep)])
 app.include_router(
     routes.scheduled_tasks.router,
     prefix="/scheduled_tasks",
