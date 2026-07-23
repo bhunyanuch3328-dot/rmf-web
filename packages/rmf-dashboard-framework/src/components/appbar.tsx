@@ -260,7 +260,7 @@ export const AppBar = React.memo(
               variant="scrollable"
               value={tabValue}
               textColor="inherit"
-              indicatorColor="secondary"
+              indicatorColor="primary"
             >
               {tabs}
             </Tabs>
@@ -271,7 +271,7 @@ export const AppBar = React.memo(
               <Button
                 id="create-new-task-button"
                 aria-label="new task"
-                color="secondary"
+                color="primary"
                 variant="contained"
                 sx={{ marginRight: 2 }}
                 onClick={() => setOpenCreateTaskForm(true)}

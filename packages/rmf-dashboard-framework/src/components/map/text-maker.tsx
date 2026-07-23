@@ -31,6 +31,7 @@ export const TextThreeRendering = ({ position, text }: TextThreeRenderingProps):
                 <div
                   style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                    color: 'rgba(0, 0, 0, 0.87)',
                     padding: '0.2rem 0.5rem',
                     borderRadius: '4px',
                     fontSize: '0.6rem',
