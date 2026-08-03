@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 from typing_extensions import Literal
@@ -17,7 +17,10 @@ class SimpleDispatchTaskRequest(BaseModel):
     type: Literal["dispatch_task_request"] = "dispatch_task_request"
     task_id: str = Field(
         ...,
-        description="Caller-provided reference id, kept as a label on the RMF task so it can be traced back",
+        description="Caller-provided task id. This is the only task id this API "
+        "ever exposes — RMF's own internally-generated id is never returned to "
+        "the caller, it's kept behind the scenes and resolved automatically by "
+        "every /task/* endpoint that needs it.",
     )
     category: str = Field(
         ...,
@@ -26,13 +29,31 @@ class SimpleDispatchTaskRequest(BaseModel):
     description: SimpleDeliveryDescription
 
 
+class SimpleTaskIdRequest(BaseModel):
+    """
+    Shared request shape for hold_task / cancel_task — both only need a task_id
+    (the caller's own, resolved to RMF's internal id server-side) plus optional
+    labels to attach to the request.
+    """
+
+    task_id: str = Field(
+        ...,
+        description="The caller-provided task_id, as sent in the original dispatch_task request",
+    )
+    labels: Optional[List[str]] = Field(default=None)
+
+
 class SimpleAssignedInfo(BaseModel):
     fleet_name: str = "-"
     robot_name: str = "-"
 
 
 class SimpleDispatchTaskDetail(BaseModel):
-    task_id: str
+    task_id: Optional[str] = Field(
+        default=None,
+        description="The caller-provided task_id — same meaning and same value as "
+        "the task_id sent in the original dispatch_task request.",
+    )
     status: str
     assigned: SimpleAssignedInfo = Field(default_factory=SimpleAssignedInfo)
 
@@ -104,9 +125,23 @@ def map_simple_assigned(state: _task_state.TaskState) -> SimpleAssignedInfo:
     return SimpleAssignedInfo()
 
 
+# Internal storage detail only: the caller's task_id is kept as an RMF label
+# under this key. Independent of the public API field names above by design —
+# renaming it would orphan the label on tasks already dispatched under the old
+# name, so it stays as-is regardless of what the public fields are called.
+_CLIENT_TASK_ID_LABEL_PREFIX = "client_task_id="
+
+
+def extract_client_task_id(booking: _task_state.Booking) -> Optional[str]:
+    for label in booking.labels or []:
+        if label.startswith(_CLIENT_TASK_ID_LABEL_PREFIX):
+            return label[len(_CLIENT_TASK_ID_LABEL_PREFIX) :]
+    return None
+
+
 def to_simple_detail(state: _task_state.TaskState) -> SimpleDispatchTaskDetail:
     return SimpleDispatchTaskDetail(
-        task_id=state.booking.id,
+        task_id=extract_client_task_id(state.booking),
         status=map_simple_status(state),
         assigned=map_simple_assigned(state),
     )

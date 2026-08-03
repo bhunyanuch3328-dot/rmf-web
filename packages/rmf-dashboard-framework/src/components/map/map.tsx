@@ -1,4 +1,4 @@
-import { Box, styled, Typography } from '@mui/material';
+import { Box, styled, Typography, useTheme } from '@mui/material';
 import { Line } from '@react-three/drei';
 import { Canvas, useLoader } from '@react-three/fiber';
 import { AlertRequest, BuildingMap, FleetState, Level, Lift } from 'api-client';
@@ -16,7 +16,7 @@ import {
   useResources,
   useRmfApi,
 } from '../../hooks';
-import { ColorManager, TrajectoryData } from '../../services';
+import { TrajectoryData } from '../../services';
 import { AppEvents } from '../app-events';
 import { DoorSummary } from '../doors/door-summary';
 import { LiftSummary } from '../lifts/lift-summary';
@@ -28,20 +28,29 @@ import { Door } from './door-three';
 import { ReactThreeFiberImageMaker } from './image-maker';
 import { LayersController } from './layers-controller';
 import { Lifts } from './lift-three';
+import { MapLegend } from './map-legend';
 import { RobotThree } from './robot-three';
 import { RobotData } from './robot-three-maker';
 import { ShapeThreeRendering } from './shape-three-rendering';
 import { TextThreeRendering } from './text-maker';
-import { findSceneBoundingBoxFromThreeFiber } from './utils';
+import { distanceToSegment, findSceneBoundingBoxFromThreeFiber } from './utils';
 
 const debug = Debug('MapApp');
 
 const TrajectoryUpdateInterval = 2000;
-// schedule visualizer manages it's own settings so that it doesn't cause a re-render
-// of the whole app when it changes.
-const colorManager = new ColorManager();
 
 const DEFAULT_ROBOT_SCALE = 0.003;
+
+// A lane renders as "active" (a robot is currently on it) when a robot's
+// position is within this distance (map units, same as nav_graph coords) of
+// the lane segment. The same threshold is reused to test whether a
+// conflicting trajectory's path passes close enough to a lane to flag it as
+// "Config Path (Error)" below.
+const LANE_ACTIVE_THRESHOLD = 0.6;
+const LANE_COLOR_EMPTY = '#B0B3BB';
+const LANE_COLOR_ACTIVE = '#55A028';
+const LANE_COLOR_ERROR = '#E23B4D';
+const WAYPOINT_COLOR = 'white';
 
 function getRobotId(fleetName: string, robotName: string): string {
   return `${fleetName}/${robotName}`;
@@ -64,6 +73,7 @@ export interface MapProps {
 }
 
 export const Map = styled((props: MapProps) => {
+  const theme = useTheme();
   const authenticator = useAuthenticator();
   const { fleets: fleetResources } = useResources();
   const rmfApi = useRmfApi();
@@ -80,6 +90,7 @@ export const Map = styled((props: MapProps) => {
     Robots: false,
     'Robots labels': true,
     Trajectories: false,
+    'Robots & alerts panel': false,
   });
   const [openRobotSummary, setOpenRobotSummary] = React.useState(false);
   const [openDoorSummary, setOpenDoorSummary] = React.useState(false);
@@ -282,7 +293,11 @@ export const Map = styled((props: MapProps) => {
             model: '',
             scale: fleetResource?.default.scale || DEFAULT_ROBOT_SCALE,
             footprint: 0.5,
-            color: await colorManager.robotPrimaryColor(fleetName, r, ''),
+            // Use the theme's primary color for every robot triangle instead of
+            // the previous per-robot hash-based color (ColorManager), so the
+            // map stays visually consistent with the rest of the dark/blue
+            // theme rather than showing arbitrary hues per robot.
+            color: theme.palette.primary.main,
             iconPath: fleetResource?.default.icon || undefined,
           };
         });
@@ -302,7 +317,14 @@ export const Map = styled((props: MapProps) => {
       });
       setRobots(newRobots);
     })();
-  }, [fleets, fleetResources, robotsStore, currentLevel, currentLevelOfRobots]);
+  }, [
+    fleets,
+    fleetResources,
+    robotsStore,
+    currentLevel,
+    currentLevelOfRobots,
+    theme.palette.primary.main,
+  ]);
 
   const { current: robotLocations } = React.useRef<
     Record<string, [number, number, number, string]>
@@ -512,6 +534,15 @@ export const Map = styled((props: MapProps) => {
         handleZoomIn={() => AppEvents.zoomIn.next()}
         handleZoomOut={() => AppEvents.zoomOut.next()}
       />
+      {!disabledLayers['Lanes'] && (
+        <MapLegend
+          emptyPathColor={LANE_COLOR_EMPTY}
+          activePathColor={LANE_COLOR_ACTIVE}
+          errorPathColor={LANE_COLOR_ERROR}
+          nodeColor={WAYPOINT_COLOR}
+          robotColor={WAYPOINT_COLOR}
+        />
+      )}
       <Box
         sx={{
           position: 'absolute',
@@ -562,11 +593,41 @@ export const Map = styled((props: MapProps) => {
               if (!v1 || !v2) {
                 return null;
               }
+              const isActive = robots.some((robot) => {
+                const location = robotLocations[getRobotId(robot.fleet, robot.name)];
+                if (!location) {
+                  return false;
+                }
+                const [robotX, robotY] = location;
+                return (
+                  distanceToSegment(robotX, robotY, v1.x, v1.y, v2.x, v2.y) <= LANE_ACTIVE_THRESHOLD
+                );
+              });
+              // "Config Path (Error)": a robot's near-term planned trajectory
+              // passes through this lane and RMF has flagged that trajectory
+              // as conflicting with another robot's. There's no equivalent
+              // "resolved" signal available (a resolved conflict just stops
+              // appearing), so only the error state is implemented.
+              const isConflicted = trajectories.some((trajData) => {
+                if (!trajData.conflict) {
+                  return false;
+                }
+                return trajData.trajectory.segments.some(
+                  (seg) =>
+                    distanceToSegment(seg.x[0], seg.x[1], v1.x, v1.y, v2.x, v2.y) <=
+                    LANE_ACTIVE_THRESHOLD,
+                );
+              });
+              const laneColor = isConflicted
+                ? LANE_COLOR_ERROR
+                : isActive
+                  ? LANE_COLOR_ACTIVE
+                  : LANE_COLOR_EMPTY;
               return (
                 <Line
                   key={`lane-${graphIndex}-${edgeIndex}`}
                   points={[new Vector3(v1.x, v1.y, 0), new Vector3(v2.x, v2.y, 0)]}
-                  color="orange"
+                  color={laneColor}
                   linewidth={7}
                 />
               );
@@ -579,7 +640,7 @@ export const Map = styled((props: MapProps) => {
               <ShapeThreeRendering
                 key={index}
                 position={[place.vertex.x, place.vertex.y, 0]}
-                color="gray"
+                color={WAYPOINT_COLOR}
                 text={place.vertex.name}
                 circleShape={true}
               />
@@ -601,7 +662,7 @@ export const Map = styled((props: MapProps) => {
               <ShapeThreeRendering
                 key={index}
                 position={[place.vertex.x, place.vertex.y, 0]}
-                color="gray"
+                color={WAYPOINT_COLOR}
                 text={place.vertex.name}
                 circleShape={true}
               />

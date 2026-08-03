@@ -1,17 +1,18 @@
 import { createTheme } from '@mui/material';
 
-// Design tokens lifted from the "Fleet Control" mockup.
-const voidBg = '#0A0E14';
-const panel = '#111823';
-const panel2 = '#0D131C';
+// Design tokens lifted from the navy/blue "Demo line FMS" mockup
+// (rmf_dashboard_redesign, 2nd screenshot — sidebar/stat-card layout, colors only for now).
+const voidBg = '#010D1D';
+const panel = '#0B1729';
+const panel2 = '#010D1E';
 const line = 'rgba(255,255,255,.06)';
 const lineStrong = 'rgba(255,255,255,.10)';
-const amber = '#F2A93B';
-const cyan = '#5EEAD4';
-const red = '#FB7185';
+const blue = '#0B7BF5';
+const green = '#55A028';
+const red = '#E23B4D';
 const text = '#E8EDF2';
-const textDim = '#8A97A8';
-const textFaint = '#4E5A6B';
+const textDim = '#94A3B8';
+const textFaint = '#5B6B80';
 
 const displayFont = '"Space Grotesk", sans-serif';
 const bodyFont = '"Inter", sans-serif';
@@ -19,10 +20,10 @@ const bodyFont = '"Inter", sans-serif';
 export const rmfDarkTheme = createTheme({
   palette: {
     mode: 'dark',
-    primary: { main: amber, contrastText: '#1A1204' },
-    secondary: { main: cyan, contrastText: panel2 },
+    primary: { main: blue, contrastText: '#FFFFFF' },
+    secondary: { main: green, contrastText: panel2 },
     error: { main: red },
-    success: { main: cyan },
+    success: { main: green },
     background: { default: voidBg, paper: panel },
     text: { primary: text, secondary: textDim, disabled: textFaint },
     divider: line,

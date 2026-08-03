@@ -12,6 +12,8 @@ import {
   FormGroup,
   IconButton,
   MenuItem,
+  Paper,
+  Popper,
   TextField,
 } from '@mui/material';
 import { Level } from 'api-client';
@@ -40,6 +42,7 @@ export const LayersController = ({
   handleZoomOut,
 }: LayersControllerProps) => {
   const [isHovered, setIsHovered] = React.useState(false);
+  const layersButtonRef = React.useRef<HTMLButtonElement>(null);
 
   return (
     <Box
@@ -93,11 +96,27 @@ export const LayersController = ({
         </IconButton>
       </div>
       <div onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
-        <IconButton size="small" data-testid="layers" sx={{ padding: 2 }}>
+        <IconButton ref={layersButtonRef} size="small" data-testid="layers" sx={{ padding: 2 }}>
           <LayersIcon fontSize="large" />
         </IconButton>
-        {isHovered && (
-          <div>
+        {/*
+          Rendered via Popper (portals to document.body) rather than a plain in-flow
+          div, so the checklist isn't clipped by the Map window's own `overflow: auto`
+          — a real bug that got worse as the list of layers grew (later checkboxes,
+          e.g. "Robots & alerts panel", were rendered but invisible/unclickable).
+        */}
+        <Popper
+          open={isHovered}
+          anchorEl={layersButtonRef.current}
+          placement="right-start"
+          sx={{ zIndex: (theme) => theme.zIndex.tooltip }}
+        >
+          <Paper
+            variant="outlined"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            sx={{ p: 0.5 }}
+          >
             {Object.keys(disabledLayers).map((layerName) => (
               <FormGroup key={layerName}>
                 <FormControlLabel
@@ -114,12 +133,12 @@ export const LayersController = ({
                     />
                   }
                   label={layerName}
-                  sx={{ margin: '0' }}
+                  sx={{ margin: '0', whiteSpace: 'nowrap' }}
                 />
               </FormGroup>
             ))}
-          </div>
-        )}
+          </Paper>
+        </Popper>
       </div>
     </Box>
   );

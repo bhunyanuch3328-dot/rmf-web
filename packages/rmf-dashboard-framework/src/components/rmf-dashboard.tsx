@@ -1,6 +1,7 @@
 import {
   Alert,
   AlertProps,
+  Box,
   Container,
   CssBaseline,
   Snackbar,
@@ -36,6 +37,7 @@ import {
 import { AlertManager } from './alert-manager';
 import AppBar, { APP_BAR_HEIGHT } from './appbar';
 import LocalizationProvider from './locale';
+import { SidebarNav } from './sidebar-nav';
 import { getDefaultTaskDefinition } from './tasks/types';
 import { DashboardThemes } from './theme';
 
@@ -45,6 +47,11 @@ export interface DashboardTab {
   name: string;
   route: string;
   element: React.ReactNode;
+  /**
+   * Icon shown when `RmfDashboard`'s `navMode="sidebar"` is set. Ignored in
+   * the default `navMode="tabs"` layout.
+   */
+  icon?: React.ReactNode;
 }
 
 export interface AllowedTask {
@@ -118,6 +125,13 @@ export interface RmfDashboardProps {
    * Url to a file to be played when an alert occurs on the dashboard.
    */
   alertAudioPath?: string;
+
+  /**
+   * Navigation style. 'tabs' (default) shows horizontal tabs in the top app
+   * bar, unchanged from prior versions. 'sidebar' shows a vertical left-hand
+   * navigation rail instead — each `DashboardTab`'s `icon` is used there.
+   */
+  navMode?: 'tabs' | 'sidebar';
 }
 
 export function RmfDashboard(props: RmfDashboardProps) {
@@ -304,6 +318,8 @@ function DashboardContents({
   tabs,
   baseUrl = import.meta.env.BASE_URL,
   extraAppbarItems,
+  navMode = 'tabs',
+  resources,
 }: DashboardContentsProps) {
   const location = useLocation();
   const currentTab = tabs.find((t) => matchPath(`${baseUrl}${t.route}`, location.pathname));
@@ -318,34 +334,66 @@ function DashboardContents({
   //   [tabs],
   // );
 
+  const navigateToTab = (route: string) => {
+    startTransition(() => {
+      navigate(`${baseUrl}${route}`);
+    });
+  };
+
   return (
     <Routes>
       <Route path={baseUrl}>
         <Route
           element={
-            <>
-              <AppBar
-                tabs={allTabs.map((t) => (
-                  <Tab
-                    key={t.name}
-                    sx={{ height: APP_BAR_HEIGHT }}
-                    label={<Typography variant="h6">{t.name}</Typography>}
-                    value={t.name}
-                    onClick={() => {
-                      startTransition(() => {
-                        navigate(`${baseUrl}${t.route}`);
-                      });
-                    }}
+            navMode === 'sidebar' ? (
+              <Box sx={{ display: 'flex', height: '100vh' }}>
+                <SidebarNav
+                  tabs={allTabs}
+                  currentTabName={currentTab!.name}
+                  onNavigate={navigateToTab}
+                  logoSrc={resources.logos.header}
+                />
+                <Box
+                  sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <AppBar
+                    tabs={[]}
+                    showBrandAndTabs={false}
+                    tabValue={currentTab!.name}
+                    themes={themes}
+                    helpLink={helpLink}
+                    reportIssueLink={reportIssueLink}
+                    extraToolbarItems={extraAppbarItems}
                   />
-                ))}
-                tabValue={currentTab!.name}
-                themes={themes}
-                helpLink={helpLink}
-                reportIssueLink={reportIssueLink}
-                extraToolbarItems={extraAppbarItems}
-              />
-              {!pendingTransition && <Outlet />}
-            </>
+                  <Box sx={{ flex: 1, overflow: 'auto' }}>{!pendingTransition && <Outlet />}</Box>
+                </Box>
+              </Box>
+            ) : (
+              <>
+                <AppBar
+                  tabs={allTabs.map((t) => (
+                    <Tab
+                      key={t.name}
+                      sx={{ height: APP_BAR_HEIGHT }}
+                      label={<Typography variant="h6">{t.name}</Typography>}
+                      value={t.name}
+                      onClick={() => navigateToTab(t.route)}
+                    />
+                  ))}
+                  tabValue={currentTab!.name}
+                  themes={themes}
+                  helpLink={helpLink}
+                  reportIssueLink={reportIssueLink}
+                  extraToolbarItems={extraAppbarItems}
+                />
+                {!pendingTransition && <Outlet />}
+              </>
+            )
           }
         >
           {allTabs.map((t) => (

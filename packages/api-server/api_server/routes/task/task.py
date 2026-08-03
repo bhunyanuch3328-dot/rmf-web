@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import Body, Depends, Path
 
@@ -40,6 +40,27 @@ def _to_dispatch_task_request(
             ),
         ),
     )
+
+
+async def _find_latest_state_by_task_id(
+    task_repo: TaskRepository, task_id: str
+) -> Optional[mdl.TaskState]:
+    states = await task_repo.query_task_states(
+        label=mdl.Labels.from_strings([f"client_task_id={task_id}"])
+    )
+    if not states:
+        return None
+    # A task_id should map to exactly one RMF task, but if the caller ever
+    # dispatches with a reused id, fall back to the most recently created one
+    # rather than an arbitrary one.
+    return max(states, key=lambda s: s.booking.unix_millis_request_time or 0)
+
+
+def _task_not_found_response(task_id: str) -> RawJSONResponse:
+    simple_resp = mdl.SimpleDispatchTaskResponse(
+        success=False, error_msg=f"task '{task_id}' not found"
+    )
+    return RawJSONResponse(simple_resp.model_dump_json(), 404)
 
 
 @router.post(
@@ -86,7 +107,7 @@ async def post_dispatch_task(
         error_msg="none",
         detail=[
             mdl.SimpleDispatchTaskDetail(
-                task_id=resp.root.state.booking.id,
+                task_id=simple_request.task_id,
                 status="booking",
                 assigned=mdl.map_simple_assigned(resp.root.state),
             )
@@ -102,15 +123,18 @@ async def post_dispatch_task(
 async def get_task_status(
     task_repo: Annotated[TaskRepository, Depends(TaskRepository)],
     task_id: Annotated[
-        str, Path(..., description="RMF task_id, as returned by dispatch_task")
+        str,
+        Path(
+            ...,
+            description="The caller-provided task_id, as sent in the original "
+            "dispatch_task request body. RMF's own internal task id is never "
+            "used or exposed by this endpoint.",
+        ),
     ],
 ):
-    state = await task_repo.get_task_state(task_id)
+    state = await _find_latest_state_by_task_id(task_repo, task_id)
     if state is None:
-        simple_resp = mdl.SimpleDispatchTaskResponse(
-            success=False, error_msg=f"task '{task_id}' not found"
-        )
-        return RawJSONResponse(simple_resp.model_dump_json(), 404)
+        return _task_not_found_response(task_id)
 
     return mdl.SimpleDispatchTaskResponse(
         success=True,
@@ -131,11 +155,25 @@ async def get_all_task_status(
     )
 
 
-@router.post("/hold_task", response_model=mdl.TaskInterruptionResponse)
+@router.post(
+    "/hold_task",
+    response_model=mdl.TaskInterruptionResponse,
+    responses={404: {"model": mdl.SimpleDispatchTaskResponse}},
+)
 async def post_hold_task(
-    request: Annotated[mdl.TaskInterruptionRequest, Body(...)],
+    simple_request: Annotated[mdl.SimpleTaskIdRequest, Body(...)],
+    task_repo: Annotated[TaskRepository, Depends(TaskRepository)],
     tasks_service: Annotated[RmfService, Depends(get_tasks_service)],
 ):
+    state = await _find_latest_state_by_task_id(task_repo, simple_request.task_id)
+    if state is None:
+        return _task_not_found_response(simple_request.task_id)
+
+    request = mdl.TaskInterruptionRequest(
+        type="interrupt_task_request",
+        task_id=state.booking.id,
+        labels=simple_request.labels,
+    )
     return RawJSONResponse(
         await tasks_service.call(request.model_dump_json(exclude_none=True))
     )
@@ -151,11 +189,25 @@ async def post_resume_task(
     )
 
 
-@router.post("/cancel_task", response_model=mdl.TaskCancelResponse)
+@router.post(
+    "/cancel_task",
+    response_model=mdl.TaskCancelResponse,
+    responses={404: {"model": mdl.SimpleDispatchTaskResponse}},
+)
 async def post_cancel_task(
-    request: Annotated[mdl.CancelTaskRequest, Body(...)],
+    simple_request: Annotated[mdl.SimpleTaskIdRequest, Body(...)],
+    task_repo: Annotated[TaskRepository, Depends(TaskRepository)],
     tasks_service: Annotated[RmfService, Depends(get_tasks_service)],
 ):
+    state = await _find_latest_state_by_task_id(task_repo, simple_request.task_id)
+    if state is None:
+        return _task_not_found_response(simple_request.task_id)
+
+    request = mdl.CancelTaskRequest(
+        type="cancel_task_request",
+        task_id=state.booking.id,
+        labels=simple_request.labels,
+    )
     return RawJSONResponse(
         await tasks_service.call(request.model_dump_json(exclude_none=True))
     )

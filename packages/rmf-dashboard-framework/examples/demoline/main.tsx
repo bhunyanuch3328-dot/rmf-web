@@ -12,6 +12,7 @@ import '@fontsource/inter/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 
+import { Assignment, Map as MapIcon, SmartToy, Tune } from '@mui/icons-material';
 import ReactDOM from 'react-dom/client';
 import {
   InitialWindow,
@@ -24,6 +25,9 @@ import {
   createMapApp,
   doorsApp,
   liftsApp,
+  mapAlertsApp,
+  mapOverviewApp,
+  mapRobotsApp,
   robotMutexGroupsApp,
   robotsApp,
   tasksApp,
@@ -33,7 +37,7 @@ import { StubAuthenticator } from 'rmf-dashboard-framework/services';
 import { rmfDarkTheme } from './theme';
 
 const mapApp = createMapApp({
-  attributionPrefix: 'Open-RMF',
+  attributionPrefix: '',
   defaultMapLevel: 'L1',
   defaultRobotZoom: 20,
   defaultZoom: 6,
@@ -47,12 +51,27 @@ const appRegistry: MicroAppManifest[] = [
   robotsApp,
   robotMutexGroupsApp,
   tasksApp,
+  mapOverviewApp,
+  mapRobotsApp,
+  mapAlertsApp,
 ];
 
 const homeWorkspace: InitialWindow[] = [
   {
-    layout: { x: 0, y: 0, w: 12, h: 6 },
+    layout: { x: 0, y: 0, w: 12, h: 1 },
+    microApp: mapOverviewApp,
+  },
+  {
+    layout: { x: 0, y: 1, w: 12, h: 4 },
     microApp: mapApp,
+  },
+  {
+    layout: { x: 0, y: 5, w: 7, h: 3 },
+    microApp: mapRobotsApp,
+  },
+  {
+    layout: { x: 7, y: 5, w: 5, h: 3 },
+    microApp: mapAlertsApp,
   },
 ];
 
@@ -91,21 +110,25 @@ export default function App() {
         pickupZones: [],
         cartIds: [],
       }}
+      navMode="sidebar"
       tabs={[
         {
           name: 'Map',
           route: '',
           element: <Workspace initialWindows={homeWorkspace} />,
+          icon: <MapIcon />,
         },
         {
           name: 'Robots',
           route: 'robots',
           element: <Workspace initialWindows={robotsWorkspace} />,
+          icon: <SmartToy />,
         },
         {
           name: 'Tasks',
           route: 'tasks',
           element: <Workspace initialWindows={tasksWorkspace} />,
+          icon: <Assignment />,
         },
         {
           name: 'Custom',
@@ -118,6 +141,7 @@ export default function App() {
               storageKey="custom-workspace"
             />
           ),
+          icon: <Tune />,
         },
       ]}
     />

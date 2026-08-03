@@ -93,10 +93,24 @@ export interface AppBarProps {
   helpLink: string;
   reportIssueLink: string;
   extraToolbarItems?: React.ReactNode;
+  /**
+   * Set to false to hide the logo + tabs on the left side of the app bar —
+   * used when navigation is instead shown as a sidebar (see `navMode` on
+   * `RmfDashboard`). Defaults to true, so existing callers are unaffected.
+   */
+  showBrandAndTabs?: boolean;
 }
 
 export const AppBar = React.memo(
-  ({ tabs, tabValue, themes, helpLink, reportIssueLink, extraToolbarItems }: AppBarProps) => {
+  ({
+    tabs,
+    tabValue,
+    themes,
+    helpLink,
+    reportIssueLink,
+    extraToolbarItems,
+    showBrandAndTabs = true,
+  }: AppBarProps) => {
     const authenticator = useAuthenticator();
     const rmfApi = useRmfApi();
     const resources = useResources();
@@ -253,21 +267,24 @@ export const AppBar = React.memo(
     return (
       <MuiAppBar position="sticky" sx={{ height: APP_BAR_HEIGHT, zIndex: theme.zIndex.drawer + 1 }}>
         <Grid container alignItems="center" justifyContent="space-between" wrap="nowrap">
-          <Box display="flex" alignItems="center">
-            <img src={resources.logos.header} alt="logo" style={{ height: APP_BAR_HEIGHT }} />
-            <Divider orientation="vertical" flexItem />
-            <Tabs
-              variant="scrollable"
-              value={tabValue}
-              textColor="inherit"
-              indicatorColor="primary"
-            >
-              {tabs}
-            </Tabs>
-          </Box>
+          {showBrandAndTabs ? (
+            <Box display="flex" alignItems="center">
+              <img src={resources.logos.header} alt="logo" style={{ height: APP_BAR_HEIGHT }} />
+              <Divider orientation="vertical" flexItem />
+              <Tabs
+                variant="scrollable"
+                value={tabValue}
+                textColor="inherit"
+                indicatorColor="primary"
+              >
+                {tabs}
+              </Tabs>
+            </Box>
+          ) : (
+            <Box />
+          )}
           <Toolbar variant="dense">
             <Box display="flex" alignItems="center" gap={2}>
-              <Typography variant="subtitle1">Powered by Open-RMF</Typography>
               <Button
                 id="create-new-task-button"
                 aria-label="new task"
@@ -286,8 +303,12 @@ export const AppBar = React.memo(
                 aria-label="alert-list-button"
                 color="inherit"
                 onClick={handleOpenAlertList}
+                sx={{
+                  bgcolor: 'background.paper',
+                  '&:hover': { bgcolor: 'background.paper', filter: 'brightness(1.2)' },
+                }}
               >
-                <Badge badgeContent={unacknowledgedAlertList.length} color="secondary">
+                <Badge badgeContent={unacknowledgedAlertList.length} color="error">
                   <Notifications fontSize="inherit" />
                 </Badge>
               </ToolbarIconButton>

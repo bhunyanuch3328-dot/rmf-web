@@ -81,6 +81,24 @@ export const graphToSegments = (graph: Graph): GraphSegment[] => {
   return segments;
 };
 
+export function distanceToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lengthSq = dx * dx + dy * dy;
+  const t =
+    lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lengthSq));
+  const closestX = x1 + t * dx;
+  const closestY = y1 + t * dy;
+  return Math.hypot(px - closestX, py - closestY);
+}
+
 export const findSceneBoundingBoxFromThreeFiber = (level: Level | undefined): Box3 | undefined => {
   if (!level) {
     console.error('Level is invalid');
